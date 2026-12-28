@@ -1,0 +1,9 @@
+{
+ "_note": "SAMPLE DATA. Replace with the operator's real routes. Coordinates are [longitude, latitude].",
+ "routes": [
+  {"id":"A","name":"Station to Hatfield","color":"#2563eb","every":15,"first":"05:30","last":"20:00","student":false,"buses":["A-1","A-2"],
+   "stops":[{"name":"Station","at":[28.1892,-25.7585]},{"name":"Church Square","at":[28.1878,-25.7461]},{"name":"Arcadia","at":[28.2100,-25.7449]},{"name":"Hatfield","at":[28.2380,-25.7497]}]},
+  {"id":"S1","name":"Campus Shuttle","color":"#d97706","every":10,"first":"06:00","last":"21:00","student":true,"buses":["S1-1"],
+   "stops":[{"name":"Residence","at":[28.2400,-25.7600]},{"name":"Main Gate","at":[28.2314,-25.7545]},{"name":"Sports Grounds","at":[28.2480,-25.7520]}]}
+ ]
+}

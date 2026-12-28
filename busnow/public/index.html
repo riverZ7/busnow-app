@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BusNow</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+<style>
+#map{position:fixed;inset:0;background:var(--card)}
+#top{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:2;display:grid;gap:8px}
+#notice{background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;max-width:480px;margin:auto;max-height:55vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+nav{display:flex;gap:6px}nav button{flex:1;min-width:0;padding:12px 2px}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--sheet,55vh)}
+.bus{display:grid;justify-items:center;color:#fff;font-weight:700;font-size:10px}
+.bus svg{width:34px;height:34px;padding:6px;border-radius:50%;border:2px solid #fff;box-shadow:0 4px 10px #0006}
+.bus span{padding:1px 5px;border-radius:5px;margin-top:2px}
+</style></head><body>
+<div id="splash" role="status" aria-label="BusNow is loading">
+  <div class="splash-content">
+    <div class="splash-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="9" y="5" width="30" height="34" rx="8" stroke="currentColor" stroke-width="3"/><path d="M13 13h22v11H13zM15 29h4m10 0h4M15 39v4m18-4v4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="29" r="2" fill="currentColor"/><circle cx="31" cy="29" r="2" fill="currentColor"/></svg></div>
+    <div class="splash-name">BusNow</div>
+    <div class="splash-tagline">YOUR RIDE, IN VIEW</div>
+    <div class="splash-progress" aria-hidden="true"></div>
+  </div>
+</div>
+<div id="map"></div>
+<div id="top">
+  <div id="notice" hidden></div>
+  <div id="map-view" role="group" aria-label="Map view">
+    <button type="button" data-map-mode="2d" aria-pressed="false">2D</button>
+    <button type="button" data-map-mode="3d" class="on" aria-pressed="true">3D</button>
+  </div>
+</div>
+<main id="sheet">
+  <nav><button data-tab="ride" class="on">Ride</button><button data-tab="student">Student</button><button data-tab="times">Times</button></nav>
+  <select id="route" aria-label="Route"></select>
+  <select id="stop" aria-label="Your stop"></select>
+  <div id="info">Connecting…</div>
+  <p class="mute"><a href="privacy.html">Privacy</a></p>
+</main>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="rider.js"></script>
+</body></html>

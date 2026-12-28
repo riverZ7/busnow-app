@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BusNow Control</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="splash" role="status" aria-label="BusNow is loading">
+  <div class="splash-content">
+    <div class="splash-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="9" y="5" width="30" height="34" rx="8" stroke="currentColor" stroke-width="3"/><path d="M13 13h22v11H13zM15 29h4m10 0h4M15 39v4m18-4v4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="29" r="2" fill="currentColor"/><circle cx="31" cy="29" r="2" fill="currentColor"/></svg></div>
+    <div class="splash-name">BusNow</div>
+    <div class="splash-tagline">YOUR RIDE, IN VIEW</div>
+    <div class="splash-progress" aria-hidden="true"></div>
+  </div>
+</div>
+<main class="page">
+<h1>Control</h1>
+<form id="login" class="page" style="padding:0">
+  <input id="pw" type="password" placeholder="Staff password" autocomplete="current-password" required>
+  <button class="main">Sign in</button>
+</form>
+<p id="status" role="status"></p>
+<div id="panel" hidden>
+  <div id="fleet"></div><br>
+  <input id="notice" maxlength="200" placeholder="Service notice (leave empty to clear)">
+  <p style="margin-top:8px"><button class="main" id="post">Post notice</button></p>
+</div>
+</main>
+<script src="splash.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let token, stream;
+const post = (url, body) => fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+async function change(body) {
+  const r = await post('/api/operator', body);
+  $('status').textContent = r.ok ? 'Saved' : (await r.json()).error;
+  if (r.status === 401) { stream.close(); $('panel').hidden = true; $('login').hidden = false; }
+}
+function button(text, fn) { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; return b; }
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  const res = await post('/api/login', { role: 'operator', secret: $('pw').value });
+  const j = await res.json();
+  if (!res.ok) return $('status').textContent = j.error;
+  token = j.token; $('pw').value = ''; $('status').textContent = ''; $('login').hidden = true; $('panel').hidden = false;
+  stream = new EventSource('/api/stream');
+  stream.onmessage = m => {
+    $('fleet').replaceChildren(...JSON.parse(m.data).buses.map(b => {
+      const row = document.createElement('div'), name = document.createElement('span'), acts = document.createElement('span');
+      row.className = 'row';
+      name.textContent = `Bus ${b.id} · ${b.off ? 'stopped' : b.pos ? 'live' : 'no signal'}${b.late ? ` · +${b.late} min` : ''}`;
+      acts.append(button('+5', () => change({ bus: b.id, late: b.late + 5, off: b.off })), ' ',
+        button('Clear', () => change({ bus: b.id, late: 0, off: false })), ' ',
+        button('Stop', () => change({ bus: b.id, late: b.late, off: true })));
+      row.append(name, acts); return row;
+    }));
+  };
+};
+$('post').onclick = () => change({ notice: $('notice').value.trim() });
+</script></body></html>

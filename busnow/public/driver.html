@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BusNow Driver</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="splash" role="status" aria-label="BusNow is loading">
+  <div class="splash-content">
+    <div class="splash-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="9" y="5" width="30" height="34" rx="8" stroke="currentColor" stroke-width="3"/><path d="M13 13h22v11H13zM15 29h4m10 0h4M15 39v4m18-4v4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="29" r="2" fill="currentColor"/><circle cx="31" cy="29" r="2" fill="currentColor"/></svg></div>
+    <div class="splash-name">BusNow</div>
+    <div class="splash-tagline">YOUR RIDE, IN VIEW</div>
+    <div class="splash-progress" aria-hidden="true"></div>
+  </div>
+</div>
+<main class="page">
+<h1>Driver</h1>
+<form id="login" class="page" style="padding:0">
+  <input id="bus" placeholder="Bus number, e.g. A-1" autocapitalize="characters" required>
+  <input id="pin" type="password" placeholder="PIN" autocomplete="off" required>
+  <button class="main">Start trip</button>
+</form>
+<button id="end" class="main" hidden>End trip</button>
+<p id="status" role="status"></p>
+<p class="mute">Your phone's location is shared only between Start trip and End trip. Keep this screen open and do not use the phone while driving.</p>
+</main>
+<script src="splash.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let token, watch, lock, last = 0;
+const post = (url, body) => fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+const awake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (token && !document.hidden) awake(); });
+function stop(msg) {
+  navigator.geolocation.clearWatch(watch); lock?.release(); token = null;
+  $('login').hidden = false; $('end').hidden = true; $('status').textContent = msg;
+}
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await post('/api/login', { role: 'driver', bus: $('bus').value.trim().toUpperCase(), secret: $('pin').value });
+    const j = await res.json();
+    if (!res.ok) return $('status').textContent = j.error;
+    token = j.token; $('pin').value = ''; $('login').hidden = true; $('end').hidden = false;
+    $('status').textContent = 'Waiting for GPS…'; awake();
+    watch = navigator.geolocation.watchPosition(async p => {
+      if (!token || Date.now() - last < 3000) return;
+      last = Date.now();
+      try {
+        const r = await post('/api/position', { lat: p.coords.latitude, lng: p.coords.longitude, speed: p.coords.speed });
+        if (r.status === 401) return stop('Signed out. Start the trip again.');
+        $('status').textContent = 'Sharing location · ' + new Date().toLocaleTimeString();
+      } catch { $('status').textContent = 'No signal. Will retry.'; }
+    }, err => { $('status').textContent = 'GPS problem: ' + err.message; }, { enableHighAccuracy: true });
+  } catch { $('status').textContent = 'Could not reach the server.'; }
+};
+$('end').onclick = async () => {
+  try { await post('/api/offduty', {}); stop('Trip ended.'); }
+  catch { stop('Trip ended. Your last position disappears within a minute.'); }
+};
+</script></body></html>
